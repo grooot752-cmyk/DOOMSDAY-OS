@@ -20,8 +20,7 @@ public class EiosTileService extends TileService {
 
     @Override public void onClick() {
         super.onClick();
-        Intent intent = new Intent(this, MainActivity.class);
-        intent.putExtra("dooomsday_page", "control");
+        Intent intent = new Intent(this, PanelActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         startActivityAndCollapse(intent);
     }
