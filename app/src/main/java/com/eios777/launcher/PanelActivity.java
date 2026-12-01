@@ -94,6 +94,7 @@ public class PanelActivity extends Activity {
     }
 
     private void buildPanel() {
+        content.removeAllViews();
         LinearLayout status = card();
         status.addView(label("QUICK ACCESS",10,CYAN,true));
         TextView time = label(new java.text.SimpleDateFormat("EEE, d MMM  •  h:mm a",
