@@ -6,9 +6,13 @@
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
     <application android:allowBackup="false" android:label="DOOOMSDAY OS"
         android:theme="@style/EIOSTheme" android:usesCleartextTraffic="false">
+        <activity android:name=".PanelActivity" android:exported="false" android:screenOrientation="portrait"/>
+        <service android:name=".EdgeGestureService" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true"
             android:launchMode="singleTask" android:screenOrientation="portrait">
             <intent-filter>
