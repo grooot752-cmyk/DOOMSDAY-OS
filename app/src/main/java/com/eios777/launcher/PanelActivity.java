@@ -25,6 +25,7 @@ public class PanelActivity extends Activity {
     private final int CYAN = 0xFF62D9FF;
     private LinearLayout content;
     private boolean torchOn;
+    private SeekBar brightnessBar;
 
     private int dp(float n) {
         return (int)(n * getResources().getDisplayMetrics().density + 0.5f);
@@ -111,15 +112,38 @@ public class PanelActivity extends Activity {
         addSection("DISPLAY & SOUND");
         TextView brightTitle=label("Brightness",13,WHITE,true);
         content.addView(brightTitle,new LinearLayout.LayoutParams(-1,dp(28)));
-        SeekBar brightness = new SeekBar(this);
-        brightness.setMax(255);
-        brightness.setProgress(185);
-        content.addView(brightness,new LinearLayout.LayoutParams(-1,dp(38)));
-        brightness.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        TextView brightnessPermission = smallAction("Allow system brightness control");
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1,dp(36));
+        bp.bottomMargin = dp(4);
+        content.addView(brightnessPermission,bp);
+        brightnessPermission.setOnClickListener(v -> {
+            try {
+                Intent permission = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                        android.net.Uri.parse("package:" + getPackageName()));
+                startActivity(permission);
+            } catch(Exception ignored) { open(Settings.ACTION_DISPLAY_SETTINGS); }
+        });
+
+        brightnessBar = new SeekBar(this);
+        brightnessBar.setMax(255);
+        brightnessBar.setProgress(readSystemBrightness());
+        content.addView(brightnessBar,new LinearLayout.LayoutParams(-1,dp(38)));
+        brightnessBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar,int value,boolean user) {
-                android.view.WindowManager.LayoutParams p=getWindow().getAttributes();
-                p.screenBrightness=Math.max(15,value)/255f;
-                getWindow().setAttributes(p);
+                if (!user) return;
+                if (android.provider.Settings.System.canWrite(PanelActivity.this)) {
+                    try {
+                        android.provider.Settings.System.putInt(getContentResolver(),
+                                android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE,
+                                android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                        android.provider.Settings.System.putInt(getContentResolver(),
+                                android.provider.Settings.System.SCREEN_BRIGHTNESS, value);
+                    } catch(Exception e) { toast("System brightness permission is required"); }
+                } else {
+                    android.view.WindowManager.LayoutParams p=getWindow().getAttributes();
+                    p.screenBrightness=Math.max(15,value)/255f;
+                    getWindow().setAttributes(p);
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar bar) {}
             @Override public void onStopTrackingTouch(SeekBar bar) {}
@@ -203,6 +227,24 @@ public class PanelActivity extends Activity {
         TextView disclaimer=label("The Vivo system shade is still available. Android does not allow a normal launcher to disable protected SystemUI.",
                 10,0xFF8BA5C5,false);
         content.addView(disclaimer,new LinearLayout.LayoutParams(-1,dp(40)));
+    }
+
+
+    private int readSystemBrightness() {
+        try {
+            return android.provider.Settings.System.canWrite(this)
+                    ? android.provider.Settings.System.getInt(getContentResolver(),
+                        android.provider.Settings.System.SCREEN_BRIGHTNESS,185)
+                    : 185;
+        } catch(Exception e) { return 185; }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (brightnessBar != null
+                && android.provider.Settings.System.canWrite(this)) {
+            brightnessBar.setProgress(readSystemBrightness());
+        }
     }
 
     private LinearLayout card() {
