@@ -11,6 +11,7 @@
     <uses-feature android:name="android.hardware.camera.flash" android:required="false"/>
     <application android:allowBackup="false" android:label="DOOOMSDAY OS"
         android:theme="@style/EIOSTheme" android:usesCleartextTraffic="false">
+        <activity android:name=".AppDrawerActivity" android:exported="false" android:screenOrientation="portrait"/>
         <activity android:name=".PanelActivity" android:exported="false" android:screenOrientation="portrait"/>
         <service android:name=".EdgeGestureService" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="true"
