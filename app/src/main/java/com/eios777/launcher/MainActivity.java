@@ -17,6 +17,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.*;
 import org.json.JSONObject;
@@ -35,20 +36,87 @@ public class MainActivity extends Activity {
     private LinearLayout page;
     private EditText prompt;
     private boolean torchOn;
+    private float gestureStartY;
+    private float gestureStartX;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setStatusBarColor(0xFF07111F);
         getWindow().setNavigationBarColor(0xFF050A14);
-        if ("control".equals(getIntent().getStringExtra("dooomsday_page"))) control();
-        else home();
+        routeIntent(getIntent());
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
-        if ("control".equals(intent.getStringExtra("dooomsday_page"))) control();
-        else home();
+        routeIntent(intent);
+    }
+
+
+    private void routeIntent(Intent intent) {
+        String pageName = intent == null ? null : intent.getStringExtra("dooomsday_page");
+        if ("panel".equals(pageName) || "control".equals(pageName)) {
+            startActivity(new Intent(this, PanelActivity.class));
+        } else if ("assistant".equals(pageName)) {
+            assistant();
+        } else {
+            home();
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        android.content.SharedPreferences p = getSharedPreferences("dooomsday_settings", MODE_PRIVATE);
+        if (p.getBoolean("edge_enabled", false)
+                && android.os.Build.VERSION.SDK_INT >= 23
+                && Settings.canDrawOverlays(this)) {
+            startEdgeService();
+        }
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getAction() == MotionEvent.ACTION_DOWN) {
+            gestureStartY = event.getY();
+            gestureStartX = event.getX();
+        } else if (event.getAction() == MotionEvent.ACTION_UP) {
+            float dy = event.getY() - gestureStartY;
+            float dx = Math.abs(event.getX() - gestureStartX);
+            if (gestureStartY <= dp(42) && dy >= dp(70)
+                    && dx < getResources().getDisplayMetrics().widthPixels * 0.8f) {
+                startActivity(new Intent(this, PanelActivity.class));
+                return true;
+            }
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void startEdgeService() {
+        Intent service = new Intent(this, EdgeGestureService.class);
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service);
+        else startService(service);
+    }
+
+    private void enableTopGesture() {
+        getSharedPreferences("dooomsday_settings", MODE_PRIVATE).edit()
+                .putBoolean("edge_enabled", true).apply();
+        if (android.os.Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            Intent permission = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:" + getPackageName()));
+            startActivity(permission);
+            Toast.makeText(this, "Allow DOOOMSDAY OS to display over other apps, then return here.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        startEdgeService();
+        Toast.makeText(this, "Top swipe panel enabled. A small gesture strip will appear below the status bar.",
+                Toast.LENGTH_LONG).show();
+    }
+
+    private void disableTopGesture() {
+        getSharedPreferences("dooomsday_settings", MODE_PRIVATE).edit()
+                .putBoolean("edge_enabled", false).apply();
+        stopService(new Intent(this, EdgeGestureService.class));
+        Toast.makeText(this, "Top swipe panel disabled.", Toast.LENGTH_SHORT).show();
     }
 
     private int dp(float value) {
@@ -459,10 +527,12 @@ public class MainActivity extends Activity {
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
         gap(12);
+        addButton("Enable top swipe panel across apps", () -> enableTopGesture());
+        addButton("Disable top swipe panel", () -> disableTopGesture());
         addButton("Notification access",
                 () -> open(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
         addButton("Display settings", () -> open(Settings.ACTION_DISPLAY_SETTINGS));
-        page.addView(text("This app cannot replace Vivo SystemUI, the secure lock screen or proprietary Apple/OPPO system services.",
+        page.addView(text("The thin gesture strip opens DOOOMSDAY Control + Notifications over other apps. Vivo's protected status-bar shade and secure lock screen remain available; a normal APK cannot disable them.",
                 11, MUTED, false));
         gap(10);
         addButton("← Home", () -> home());
