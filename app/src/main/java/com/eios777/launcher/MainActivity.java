@@ -221,6 +221,7 @@ public class MainActivity extends Activity {
 
         TextView island = centered("●   DOOOMSDAY OS   ●", 11, CYAN, true);
         island.setBackground(gradient(0xFF02060D, 0xFF07111E, 0x8865CEFF, 24));
+        island.setOnClickListener(v -> assistant());
         LinearLayout.LayoutParams islandParams = new LinearLayout.LayoutParams(dp(178), dp(36));
         islandParams.gravity = Gravity.CENTER_HORIZONTAL;
         page.addView(island, islandParams);
@@ -241,8 +242,8 @@ public class MainActivity extends Activity {
 
         LinearLayout shortcuts = new LinearLayout(this);
         shortcuts.setOrientation(LinearLayout.HORIZONTAL);
-        addShortcut(shortcuts, "CONTROL", () -> control());
-        addShortcut(shortcuts, "ALERTS", () -> notifications());
+        addShortcut(shortcuts, "CONTROL + ALERTS", () -> openUnifiedPanel());
+        addShortcut(shortcuts, "NOTIFICATIONS", () -> openUnifiedPanel());
         addShortcut(shortcuts, "DOOOMSDAY AI", () -> assistant());
         page.addView(shortcuts, new LinearLayout.LayoutParams(-1, dp(66)));
 
@@ -252,7 +253,16 @@ public class MainActivity extends Activity {
         smart.addView(text("Your day, apps and alerts in one place.", 16, WHITE, true));
         smart.addView(text("Glass panels  •  Adaptive motion  •  Voice + text",
                 11, MUTED, false));
-        page.addView(smart, new LinearLayout.LayoutParams(-1, dp(98)));
+        Intent batteryIntent = registerReceiver(null, new android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int batteryLevel = 0;
+        if (batteryIntent != null) {
+            int level = batteryIntent.getIntExtra("level", -1);
+            int scale = batteryIntent.getIntExtra("scale", -1);
+            if (level >= 0 && scale > 0) batteryLevel = Math.round(level * 100f / scale);
+        }
+        smart.addView(text("Battery  " + batteryLevel + "%  •  Light visuals for 2 GB RAM",
+                10, CYAN, false));
+        page.addView(smart, new LinearLayout.LayoutParams(-1, dp(112)));
 
         gap(17);
         page.addView(text("YOUR APPS", 16, WHITE, true),
@@ -297,6 +307,8 @@ public class MainActivity extends Activity {
         }
         page.addView(grid, new LinearLayout.LayoutParams(-1, -2));
         gap(13);
+        addButton("APP LIBRARY  •  SEARCH ALL APPS", () ->
+                startActivity(new Intent(this, AppDrawerActivity.class)));
         addButton("⚙  DOOOMSDAY SETTINGS", () -> settings());
         animatePage();
     }
@@ -549,6 +561,10 @@ public class MainActivity extends Activity {
                 getSharedPreferences("dooomsday_settings", MODE_PRIVATE).edit()
                         .putBoolean(key, checked).apply());
         page.addView(sw, new LinearLayout.LayoutParams(-1, dp(54)));
+    }
+
+    private void openUnifiedPanel() {
+        startActivity(new Intent(this, PanelActivity.class));
     }
 
     private void open(String action) {
