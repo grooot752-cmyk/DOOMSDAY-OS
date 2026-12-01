@@ -10,8 +10,8 @@ public class EiosTileService extends TileService {
         super.onStartListening();
         Tile tile = getQsTile();
         if (tile != null) {
-            tile.setLabel("DOOOMSDAY Control");
-            tile.setSubtitle("Open DOOOMSDAY OS panel");
+            tile.setLabel("DOOOMSDAY Panel");
+            tile.setSubtitle("Control + Notifications");
             tile.setIcon(Icon.createWithResource(this, android.R.drawable.ic_menu_view));
             tile.setState(Tile.STATE_INACTIVE);
             tile.updateTile();
